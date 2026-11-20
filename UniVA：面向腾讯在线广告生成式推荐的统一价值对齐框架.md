@@ -1,4 +1,4 @@
-# UniVA：面向腾讯在线广告生成式推荐的统一价值对齐框架
+# UniVA：面向腾讯在线广告生成式推荐的统一价值对齐框架（中文技术解读 · v2 最新版）
 
 > 原文标题：*UniVA: Unified Value Alignment for Generative Recommendation in Online Advertising at Tencent*
 > 版本说明：本文基于 arXiv 2605.05803v2（2026-07-29）撰写，相对 v1 版本（标题为"Unified Value Alignment for Generative Recommendation in Industrial Advertising"）在摘要、引言、方法细节（CSID 构造公式、可扩展解码器骨干）、实验（新增公开数据集结果、更完整的消融与案例分析、附录 A–F）等方面均有实质性扩充。本文为详尽的中文技术解读，按原文章节结构逐节对应整理，非逐句翻译。
@@ -62,7 +62,7 @@ SID 路径是逐 token 生成的。如果一个高价值候选在其早期前缀
 
 ## 2. 预备知识
 
-**基于 SID 的生成式推荐**：给定一个广告请求 $x = (u, c, \mathbf{x}_{1:T})$，生成式推荐通过直接生成物品的离散标识符来检索下一个物品。其中 $u$ 表示用户，$c$ 表示请求上下文，$\mathbf{x}_{1:T}$ 表示历史交互序列。每条广告 $i$ 被映射为长度为 $L$ 的语义 ID 序列 $s_i = \Phi(i) = (s_i^1, \dots, s_i^L)$。基于残差量化（RQ）的分词器将这些 token 组织为由粗到细的语义层级结构。对于生成的轨迹 $y = (a_1, \dots, a_L)$，前缀为 $s_{<l} = (a_1, \dots, a_{l-1})$，自回归策略分解为：
+**基于 SID 的生成式推荐**：给定一个广告请求 $x=(u,c,\mathbf{x}_{1:T})$ ，生成式推荐通过直接生成物品的离散标识符来检索下一个物品。其中 $u$ 表示用户， $c$ 表示请求上下文， $\mathbf{x}_{1:T}$ 表示历史交互序列。每条广告 $i$ 被映射为长度为 $L$ 的语义 ID 序列 $s_i=\Phi(i)=(s_i^1,\dots,s_i^L)$ 。基于残差量化（RQ）的分词器将这些 token 组织为由粗到细的语义层级结构。对于生成的轨迹 $y=(a_1,\dots,a_L)$ ，前缀为 $s_{<l}=(a_1,\dots,a_{l-1})$ ，自回归策略分解为：
 
 $$\pi_\theta(y \mid x) = \prod_{l=1}^{L} \pi_\theta(a_l \mid x, s_{<l})$$
 

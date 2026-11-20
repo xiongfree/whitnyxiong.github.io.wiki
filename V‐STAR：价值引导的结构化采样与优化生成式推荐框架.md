@@ -65,13 +65,17 @@ $$\pi_\theta(y \mid x) = \prod_{l=1}^{L} \pi_\theta(y_l \mid x, y_{\leq l-1})$$
 
 **解码算子**：将解码过程抽象为一个算子 $\mathcal{D}$，将策略 $\pi_\theta$ 和上下文 $x$ 映射到候选集 $C(x)$：
 
-$$C(x) = \mathcal{D}(\pi_\theta, x), \quad C(x) \subset \mathcal{V}^L \tag{1}$$
+$$C(x) = \mathcal{D}(\pi_\theta, x), \ C(x) \subset \mathcal{V}^L$$
+
+（式 1）
 
 理想情况下，$\mathcal{D}$ 应返回最大化真实收益 $R(x, y)$ 的候选。实践中，标准解码策略（如束搜索）通过启发式前缀剪枝近似最大化模型概率 $\pi_\theta(y \mid x)$ 来逼近该目标。
 
 **通过 GRPO 的策略精化**：为将预训练策略与不可微的排序目标对齐，论文将 GRPO 应用于解码出的集合 $C(x)$，作为收益比较的经验参考集。标准的组归一化优势为：
 
-$$A(x,y) = \frac{R(x,y) - \mu_R(x)}{\sigma_R(x) + \epsilon} \tag{2}$$
+$$A(x,y) = \frac{R(x,y) - \mu_R(x)}{\sigma_R(x) + \epsilon}$$
+
+（式 2）
 
 其中 $\mu_R(x)$、$\sigma_R(x)$ 是 $C(x)$ 上收益的均值和标准差，$\epsilon > 0$ 保证数值稳定性。除标准 GRPO 外，论文方法还应用 Sibling-GRPO 进一步增强学习信号（4.3节详述）。
 
@@ -81,11 +85,15 @@ $$A(x,y) = \frac{R(x,y) - \mu_R(x)}{\sigma_R(x) + \epsilon} \tag{2}$$
 
 **生成组内的优势压缩**：给定候选集 $C(x)$，定义组内收益范围为：
 
-$$\Delta_R(x) \triangleq \max_{y \in C(x)} R(x,y) - \min_{y \in C(x)} R(x,y) \tag{3}$$
+$$\Delta_R(x) \triangleq \max_{y \in C(x)} R(x,y) - \min_{y \in C(x)} R(x,y)$$
+
+（式 3）
 
 由于对所有 $y \in C(x)$ 都有 $|R(x,y) - \mu_R(x)| \leq \Delta_R(x)$，组内优势幅度被界定为：
 
-$$|A(x,y)| = \frac{|R(x,y) - \mu_R(x)|}{\sigma_R(x) + \epsilon} \leq \frac{\Delta_R(x)}{\sigma_R(x) + \epsilon} \leq \frac{\Delta_R(x)}{\epsilon} \tag{4}$$
+$$|A(x,y)| = \frac{|R(x,y) - \mu_R(x)|}{\sigma_R(x) + \epsilon} \leq \frac{\Delta_R(x)}{\sigma_R(x) + \epsilon} \leq \frac{\Delta_R(x)}{\epsilon}$$
+
+（式 4）
 
 式(4) 意味着 $A(x,y) \in [-\Delta_R(x)/\epsilon, \Delta_R(x)/\epsilon]$。由 Popoviciu 方差不等式，$\text{Var}_{y \in C(x)}[A(x,y)] \leq (\Delta_R(x)/\epsilon)^2$，因此标准差 $\sigma_A(x) \leq \Delta_R(x)/\epsilon$。于是，当 $C(x)$ 中的候选坍塌导致 $\Delta_R(x)$ 很小时，会迫使 $\sigma_A(x)$ 也很小，使优势几乎不可区分。论文将这种学习信号的退化称为"优势压缩"。
 
@@ -101,7 +109,9 @@ VED 依赖前瞻式的价值估计来缓解 SID 前缀树上的概率驱动偏�
 
 在生成步骤 $\ell \in \{1, \ldots, L\}$，定义解码状态 $s_\ell \triangleq (x, y_{\leq \ell})$，其中 $x$ 是用户上下文，$y_{\leq \ell}$ 是当前的 SID 前缀。价值函数估计从 $s_\ell$ 继续生成的折扣回报：
 
-$$V_\phi(s_\ell) \triangleq \mathbb{E}\left[\sum_{t=\ell}^{L} \gamma^{t-\ell} r_t \mid s_\ell\right] \tag{5}$$
+$$V_\phi(s_\ell) \triangleq \mathbb{E}\left[\sum_{t=\ell}^{L} \gamma^{t-\ell} r_t \mid s_\ell\right]$$
+
+（式 5）
 
 其中 $\gamma \in (0,1]$ 是折扣因子。$V_\phi$ 被参数化为策略骨干之上的一个轻量价值头：一个浅层 Transformer block（作用于前缀隐藏状态）后接一个 MLP 回归器，使频繁的价值查询开销可以忽略。
 
@@ -109,21 +119,31 @@ $$V_\phi(s_\ell) \triangleq \mathbb{E}\left[\sum_{t=\ell}^{L} \gamma^{t-\ell} r_
 
 给定上下文 $x$，令 $C(x) = \mathcal{D}(\pi_\theta, x)$ 为采样的候选集。对前缀 $y_{\leq \ell}$，定义"采样前缀桶"为 $C(x)$ 中共享该前缀的物品子集：
 
-$$C(x; y_{\leq \ell}) \triangleq \{y' \in C(x) \mid y'_{\leq \ell} = y_{\leq \ell}\} \tag{6}$$
+$$C(x; y_{\leq \ell}) \triangleq \{y' \in C(x) \mid y'_{\leq \ell} = y_{\leq \ell}\}$$
+
+（式 6）
 
 然后，通过在该桶上平均嵌入定义上下文条件的前缀嵌入：
 
-$$\bar{e}(x, y_{\leq \ell}) \triangleq \frac{1}{|C(x; y_{\leq \ell})|} \sum_{i \in C(x; y_{\leq \ell})} e(i) \tag{7}$$
+$$\bar{e}(x, y_{\leq \ell}) \triangleq \frac{1}{|C(x; y_{\leq \ell})|} \sum_{i \in C(x; y_{\leq \ell})} e(i)$$
+
+（式 7）
 
 其中 $e(i)$ 是候选物品 $i$ 的嵌入。前缀 $y_{\leq \ell}$ 对应的逐步稠密回报 $r_\ell$ 定义为：
 
-$$r_\ell = \begin{cases} w_\ell, & \text{若 } y_{\leq \ell} = y^\star_{\leq \ell} \\ -w_\ell \left(1 - \cos(\bar{e}(x, y_{\leq \ell}), e(y^\star))\right), & \text{否则} \end{cases} \tag{8}$$
+$$r_\ell = \begin{cases} w_\ell, & \text{若 } y_{\leq \ell} = y^\star_{\leq \ell} \\ -w_\ell \left(1 - \cos(\bar{e}(x, y_{\leq \ell}), e(y^\star))\right), & \text{否则} \end{cases}$$
+
+（式 8）
 
 其中 $w_\ell > 0$ 是关于 $\ell$ 单调递增的权重，$\cos$ 表示嵌入之间的余弦相似度，$e(y^\star)$ 表示上下文 $x$ 对应真实物品 $y^\star$ 的嵌入。相比稀疏精确匹配监督，这种语义感知的稠密监督通过利用不匹配前缀与真实物品的语义接近程度，为中间解码状态的价值估计提供了有信息量的反馈。
 
 **时序差分学习**：给定式(8)中的逐步信号，通过一步时序差分（TD）学习训练价值函数，在连续前缀之间强制贝尔曼式一致性。具体地，TD 目标和回归损失为：
 
-$$\tilde{y}_\ell = \begin{cases} r_\ell + \gamma V_\phi(s_{\ell+1}), & \ell < L \\ r_L, & \ell = L \end{cases}, \qquad \mathcal{L}_V(\phi) = \mathbb{E}\left[\left(V_\phi(s_\ell) - \tilde{y}_\ell\right)^2\right] \tag{9}$$
+$$\tilde{y}_\ell = \begin{cases} r_\ell + \gamma V_\phi(s_{\ell+1}), & \ell < L \\ r_L, & \ell = L \end{cases}$$
+
+$$\mathcal{L}_V(\phi) = \mathbb{E}\left[\left(V_\phi(s_\ell) - \tilde{y}_\ell\right)^2\right]$$
+
+（式 9）
 
 其中 $s_{\ell+1} = (x, y_{\leq \ell+1})$。所得到的 $V_\phi$ 提供了对前缀的高效、与收益对齐的前瞻估计，后续用于在4.2节中引导对决定性前缀节点的预算化扩展。
 
@@ -133,17 +153,25 @@ $$\tilde{y}_\ell = \begin{cases} r_\ell + \gamma V_\phi(s_{\ell+1}), & \ell < L 
 
 **候选集的预算化目标**：令 $\text{Cost}(C(x))$ 表示构建 $C(x)$ 所需的计算（以解码过程中产生的骨干前向 token 数量衡量）。论文将候选构建形式化为一个约束集合优化问题：
 
-$$\max_{C(x) \subseteq \mathcal{V}^L} \underbrace{\mathbb{E}_{y \in C(x)}[R(x,y)]}_{\text{收益}} + \lambda \underbrace{\text{Contrast}(C(x))}_{\text{分散度}} \quad \text{s.t.} \quad \text{Cost}(C(x)) \leq B \tag{10}$$
+$$\max_{C(x) \subseteq \mathcal{V}^L} \ \underbrace{\mathbb{E}_{y \in C(x)}[R(x,y)]}_{\text{收益}} + \lambda \underbrace{\text{Contrast}(C(x))}_{\text{分散度}}$$
+
+约束条件：$\text{Cost}(C(x)) \leq B$
+
+（式 10）
 
 其中 $\text{Contrast}(\cdot)$ 是一个集合级正则项，鼓励组内可区分性（例如通过增大收益分散度、缓解前缀耦合，见3.2节）。预算 $B$ 刻画了推荐场景中的计算约束。
 
 **带熵正则化的价值评分**：由于 SID 空间是指数级的，直接优化式(10)是不可行的。因此 VED 将解码预算分配给一小组决定性前缀。关键问题是如何对前缀状态 $s = (x, y_{\leq \ell})$ 排序以决定是否进一步扩展。为最大化单位成本的期望改进，前缀扩展应平衡利用和探索。为此定义前缀优先级分数：
 
-$$G(s) \triangleq \begin{cases} V_\phi(s) + \lambda \mathcal{H}_\theta(s), & \ell < L \\ V_\phi(s), & \ell = L \end{cases} \tag{11}$$
+$$G(s) \triangleq \begin{cases} V_\phi(s) + \lambda \mathcal{H}_\theta(s), & \ell < L \\ V_\phi(s), & \ell = L \end{cases}$$
+
+（式 11）
 
 其中 $V_\phi(s)$ 是对前缀 $s$ 的预测下游回报，$\lambda$ 是正则化权重，$\mathcal{H}_\theta(s)$ 是衡量策略对下一个 token 不确定程度的熵项：
 
-$$\mathcal{H}_\theta(s) \triangleq -\sum_{y_{\ell+1} \in \mathcal{V}} \pi_\theta(y_{\ell+1} \mid x, y_{\leq \ell}) \log \pi_\theta(y_{\ell+1} \mid x, y_{\leq \ell}) \tag{12}$$
+$$\mathcal{H}_\theta(s) \triangleq -\sum_{y_{\ell+1} \in \mathcal{V}} \pi_\theta(y_{\ell+1} \mid x, y_{\leq \ell}) \log \pi_\theta(y_{\ell+1} \mid x, y_{\leq \ell})$$
+
+（式 12）
 
 对于终端前缀（$\ell = L$），优先级退化为 $V_\phi(s)$。
 
@@ -153,13 +181,17 @@ $$\mathcal{H}_\theta(s) \triangleq -\sum_{y_{\ell+1} \in \mathcal{V}} \pi_\theta
 
 ② **选择与遍历**：初始化后，反复选择节点并遍历一条根到叶的路径。令 $N(s)$ 为节点 $s$ 的访问次数，$N_{\text{root}}$ 为迄今为止的遍历次数，使用 UCB 式评分来选择节点：
 
-$$U(s) \triangleq G(s) + \beta \cdot \sqrt{\frac{\ln(N_{\text{root}}+1)}{N(s)+1}} \tag{13}$$
+$$U(s) \triangleq G(s) + \beta \cdot \sqrt{\frac{\ln(N_{\text{root}}+1)}{N(s)+1}}$$
+
+（式 13）
 
 其中 $\beta$ 控制探索强度。从根节点开始，递归地选择具有最大 $U(s)$ 的子节点，直到到达叶节点或终端节点。
 
 ③ **门控扩展（Gated expansion）**：沿所选路径，只扩展相对于同深度其他前缀而言是"决定性的"前缀。令 $T_\ell$ 表示当前树中深度 $\ell$ 的节点集合，定义深度级平均优先级：
 
-$$\bar{G}_\ell \triangleq \frac{1}{|T_\ell|}\sum_{u \in T_\ell} G(u) \tag{14}$$
+$$\bar{G}_\ell \triangleq \frac{1}{|T_\ell|}\sum_{u \in T_\ell} G(u)$$
+
+（式 14）
 
 对路径上任何尚未完全扩展的已访问节点 $s = (x, y_{\leq \ell})$，当且仅当 $G(s) \geq \bar{G}_\ell$ 时触发一步扩展。触发时，通过按归一化策略概率从其尚未扩展的合法子节点中采样一个 token，向 $s$ 添加一个新子节点。
 
@@ -173,25 +205,37 @@ $$\bar{G}_\ell \triangleq \frac{1}{|T_\ell|}\sum_{u \in T_\ell} G(u) \tag{14}$$
 
 **同胞组与同胞节点**：一个 SID $y = (y_1, \ldots, y_L)$ 对应深度为 $L$ 的前缀树上的一条根到叶路径。固定深度 $\ell \in \{1, \ldots, L\}$，令 $h \in \mathcal{V}^{\ell-1}$ 表示深度 $\ell-1$ 处的父前缀。首先定义 $h$ 下的同胞组为共享该父前缀的采样物品：
 
-$$\mathcal{G}(h) \triangleq \{y \in C(x) \mid y_{\leq \ell-1} = h\} \tag{15}$$
+$$\mathcal{G}(h) \triangleq \{y \in C(x) \mid y_{\leq \ell-1} = h\}$$
+
+（式 15）
 
 接着，定义 $h$ 下的同胞节点集合为在深度 $\ell$ 处将 $h$ 延伸一个 token 的子节点集合：
 
-$$\mathcal{S}(h) \triangleq \{v \mid v \in \mathcal{V}, \exists y \in \mathcal{G}(h) \text{ s.t. } y_\ell = v\} \tag{16}$$
+$$\mathcal{S}(h) \triangleq \{v \mid v \in \mathcal{V}, \exists y \in \mathcal{G}(h) \text{ s.t. } y_\ell = v\}$$
+
+（式 16）
 
 **同胞节点上的相对优势**：Sibling-GRPO 的计算方式是在 $\mathcal{S}(h)$ 内为每个子节点 $v$ 赋予一个节点级分数，定义为路由经过该子节点的候选的平均收益：
 
-$$\bar{R}(x; h, v) \triangleq \frac{1}{|\mathcal{G}(h,v)|}\sum_{y \in \mathcal{G}(h,v)} R(x,y), \qquad \mathcal{G}(h,v) \triangleq \{y \in \mathcal{G}(h) \mid y_\ell = v\} \tag{17}$$
+$$\bar{R}(x; h, v) \triangleq \frac{1}{|\mathcal{G}(h,v)|}\sum_{y \in \mathcal{G}(h,v)} R(x,y)$$
+
+其中 $$\mathcal{G}(h,v) \triangleq \{y \in \mathcal{G}(h) \mid y_\ell = v\}$$
+
+（式 17）
 
 这一构造产生了聚焦于深度 $\ell$ 处分支决策的局部化、同胞级比较。令 $\mu_h(x)$、$\sigma_h(x)$ 为 $\{\bar{R}(x;h,v)\}_{v \in \mathcal{S}(h)}$ 的均值和标准差，子节点 $v \in \mathcal{S}(h)$ 的同胞相对节点优势为：
 
-$$A_{\text{node}}(x; h, v) = \frac{\bar{R}(x;h,v) - \mu_h(x)}{\sigma_h(x) + \epsilon} \tag{18}$$
+$$A_{\text{node}}(x; h, v) = \frac{\bar{R}(x;h,v) - \mu_h(x)}{\sigma_h(x) + \epsilon}$$
+
+（式 18）
 
 相比对 $C(x)$ 做全局归一化，这种同胞节点优势防止了同父组内的优势被跨不相关前缀的粗粒度变化所淹没，并将学习信号集中在区分同一父前缀下同胞的分支动作 $y_\ell$ 上。
 
 **目标函数**：Sibling-GRPO 保留了 GRPO 更新形式，但将其应用到每个深度内的同胞节点上。对深度 $\ell-1$ 处的父前缀 $h \in \mathcal{V}^{\ell-1}$ 和子节点 $v \in \mathcal{S}(h)$，定义 token 级重要性比率 $\rho_\theta(v \mid x,h) \triangleq \pi_\theta(v \mid x,h) / \pi_{\theta_{\text{old}}}(v \mid x,h)$，其中 $\pi_{\theta_{\text{old}}}$ 表示用于采样 $C(x)$ 的冻结行为策略。然后最大化以下跨深度聚合的同胞节点 GRPO 目标：
 
-$$J_{\text{sib}}(\theta) = \mathbb{E}_x\left[\frac{1}{|C(x)|}\sum_{\ell=1}^{L}\sum_{h}\sum_{v \in \mathcal{S}(h)} A_{\text{node}}(x;h,v)\, \rho_\theta(v \mid x,h)\right] \tag{19}$$
+$$J_{\text{sib}}(\theta) = \mathbb{E}_x\left[\frac{1}{|C(x)|}\sum_{\ell=1}^{L}\sum_{h}\sum_{v \in \mathcal{S}(h)} A_{\text{node}}(x;h,v)\, \rho_\theta(v \mid x,h)\right]$$
+
+（式 19）
 
 该形式在每个深度的分支 token 上执行 GRPO 式更新，同胞归一化的优势是在同一父前缀下相互竞争的子节点之间计算的。
 

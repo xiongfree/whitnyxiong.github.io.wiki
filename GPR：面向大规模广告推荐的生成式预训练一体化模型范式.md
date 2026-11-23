@@ -4,6 +4,7 @@
 > (https://dl.acm.org/doi/10.1145/3770855.3818425)
 > 作者：Jie Jiang, Jun Zhang 等（Tencent Inc. / Tsinghua University），KDD 2026
 > 本文为中文技术解读，按原文结构逐节对应整理。
+# GPR：面向大规模广告推荐的生成式预训练一体化模型范式
 
 ## 摘要
 

@@ -1,4 +1,4 @@
-# UniSID：面向生成式广告推荐的端到端语义 ID 生成框架
+# UniSID：面向生成式广告推荐的端到端语义 ID 生成框架（中文技术解读）
 
 > 原文标题：*End-to-End Semantic ID Generation for Generative Advertisement Recommendation*
 > 说明：本文为该论文的详尽中文技术解读，按原文章节结构逐节对应整理，完整覆盖摘要、动机、方法设计（公式/符号）、实验数据、消融分析、可视化与结论等全部核心内容，采用忠实于原意的技术表述组织而成。
@@ -76,9 +76,9 @@
 
 **生成式推荐（GR）**：GR 将推荐重新表述为序列生成任务，模型基于用户行为历史生成物品，而不是对候选集中的物品打分排序。设 $u$ 表示用户，$c$ 表示上下文信息，$\mathbf{i}_{1:T} = (i_1, i_2, \dots, i_T)$ 表示历史交互序列，其中 $i_t \in \mathcal{I}$ 是物品空间 $\mathcal{I}$ 中的一个物品。GR 以自回归方式建模用户行为的生成过程：
 
-$$p_\theta(\mathbf{i}_{1:T} \mid u, c) = \prod_{t=1}^{T} p_\theta(i_t \mid \mathbf{i}_{<t}, u, c)$$
+$$p_\theta(\mathbf{i}_{1:T} \mid u, c) = \prod_{t=1}^{T} p_\theta(i_t \mid \mathbf{i}_{\lt t}, u, c)$$
 
-其中 $\mathbf{i}_{<t} = (i_1, \dots, i_{t-1})$。模型通常通过"下一 token 预测"训练，最大化观测交互序列的似然。相关工作详见原文附录 A。
+其中 $\mathbf{i}_{\lt t} = (i_1, \dots, i_{t-1})$。模型通常通过"下一 token 预测"训练，最大化观测交互序列的似然。相关工作详见原文附录 A。
 
 **语义 ID（SID）**：SID 是一种离散 token 序列，用于在 GR 中表示物品，使推荐能够被表述为序列生成任务。现有 GR 方法通常使用 RQ 构造 SID。形式化地，对于一个带有 embedding $\mathbf{Z}_i$ 的物品 $i$，其 SID 定义为 $s_i = \{s_i^1, \dots, s_i^L\}$，其中 $L$ 表示量化层数。在每一层 $l$，从该层专属的码表 $\mathcal{C}^l = \{\mathbf{c}^l_1, \mathbf{c}^l_2, \dots, \mathbf{c}^l_K\}$ 中选出一个码。RQ 通过残差量化分层构造 SID：初始化 $\mathbf{r}_i^1 = \mathbf{Z}_i$，迭代选择
 

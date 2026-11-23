@@ -62,13 +62,13 @@ SID 路径是逐 token 生成的。如果一个高价值候选在其早期前缀
 
 ## 2. 预备知识
 
-**基于 SID 的生成式推荐**：给定一个广告请求 $x=(u,c,\mathbf{x}_{1:T})$ ，生成式推荐通过直接生成物品的离散标识符来检索下一个物品。其中 $u$ 表示用户， $c$ 表示请求上下文， $\mathbf{x}_{1:T}$ 表示历史交互序列。每条广告 $i$ 被映射为长度为 $L$ 的语义 ID 序列 $s_i=\Phi(i)=(s_i^1,\dots,s_i^L)$ 。基于残差量化（RQ）的分词器将这些 token 组织为由粗到细的语义层级结构。对于生成的轨迹 $y=(a_1,\dots,a_L)$ ，前缀为 $s_{<l}=(a_1,\dots,a_{l-1})$ ，自回归策略分解为：
+**基于 SID 的生成式推荐**：给定一个广告请求 $x=(u,c,\mathbf{x}_{1:T})$ ，生成式推荐通过直接生成物品的离散标识符来检索下一个物品。其中 $u$ 表示用户， $c$ 表示请求上下文， $\mathbf{x}_{1:T}$ 表示历史交互序列。每条广告 $i$ 被映射为长度为 $L$ 的语义 ID 序列 $s_i=\Phi(i)=(s_i^1,\dots,s_i^L)$ 。基于残差量化（RQ）的分词器将这些 token 组织为由粗到细的语义层级结构。对于生成的轨迹 $y=(a_1,\dots,a_L)$ ，前缀为 $s_{\lt l}=(a_1,\dots,a_{l-1})$ ，自回归策略分解为：
 
-$$\pi_\theta(y \mid x) = \prod_{l=1}^{L} \pi_\theta(a_l \mid x, s_{<l})$$
+$$\pi_\theta(y \mid x) = \prod_{l=1}^{L} \pi_\theta(a_l \mid x, s_{\lt l})$$
 
-**广告属性与价值信号**：每条广告包含语义属性 $x_i^s = (x_i^{text}, x_i^{img}, x_i^{video})$ 和商业属性 $x_i^c = (x_i^o, x_i^r, x_i^{ind}, x_i^b)$，分别对应优化目标、投资回报率（ROI）目标、行业和出价。UniVA 区分三类价值相关信号：商业属性描述一条广告并支持 SID 构造，但本身不是奖励标签；一个完整的可行轨迹会从生产级排序链路中获得终端奖励 $R_{eCPM}(x, y)$；UniVA 进一步学习一个以请求为条件的 token 级价值估计 $q_\phi(s_{<l}, a; x)$，用于估计每个候选动作的下游商业回报。
+**广告属性与价值信号**：每条广告包含语义属性 $x_i^s = (x_i^{text}, x_i^{img}, x_i^{video})$ 和商业属性 $x_i^c = (x_i^o, x_i^r, x_i^{ind}, x_i^b)$，分别对应优化目标、投资回报率（ROI）目标、行业和出价。UniVA 区分三类价值相关信号：商业属性描述一条广告并支持 SID 构造，但本身不是奖励标签；一个完整的可行轨迹会从生产级排序链路中获得终端奖励 $R_{eCPM}(x, y)$；UniVA 进一步学习一个以请求为条件的 token 级价值估计 $q_\phi(s_{\lt l}, a; x)$，用于估计每个候选动作的下游商业回报。
 
-**问题定义**：在服务时刻，库存、定向和创意约束将生成限制在一个请求特定的可行集合 $\mathcal{Y}(x)$ 内。在生成策略下似然最高的轨迹，未必能产生最高的商业回报。因此 UniVA 学习两个互补的函数：生成策略 $\pi_\theta$ 保留监督式的下一 SID 行为，同时被优化以在可行轨迹上取得更高的期望终端 eCPM；与此同时，动作价值函数 $q_\phi(s_{<l}, a; x)$ 估计每个候选 token 扩展的下游回报。在在线推理时，UniVA 将 $\pi_\theta$ 的生成分数与 $q_\phi$ 融合，并将解码限制在 $\mathcal{Y}(x)$ 内。这一表述将策略优化、动作价值回归和服务时刻融合分离开来，同时让三者都对齐同一个终端商业目标。
+**问题定义**：在服务时刻，库存、定向和创意约束将生成限制在一个请求特定的可行集合 $\mathcal{Y}(x)$ 内。在生成策略下似然最高的轨迹，未必能产生最高的商业回报。因此 UniVA 学习两个互补的函数：生成策略 $\pi_\theta$ 保留监督式的下一 SID 行为，同时被优化以在可行轨迹上取得更高的期望终端 eCPM；与此同时，动作价值函数 $q_\phi(s_{\lt l}, a; x)$ 估计每个候选 token 扩展的下游回报。在在线推理时，UniVA 将 $\pi_\theta$ 的生成分数与 $q_\phi$ 融合，并将解码限制在 $\mathcal{Y}(x)$ 内。这一表述将策略优化、动作价值回归和服务时刻融合分离开来，同时让三者都对齐同一个终端商业目标。
 
 ---
 
@@ -180,13 +180,13 @@ $$o_{gen}^{(l)} = f_{gen}(z^{(l)}), \ \ o_{value}^{(l)} = f_{value}(z^{(l)})$$
 
 （式 15）
 
-$$\pi_\theta(\cdot \mid s_{<l}, h) = \text{Softmax}(o_{gen}^{(l)}), \ \ q_\phi(s_{<l}, a; x) = o_{value}^{(l)}[a], \ \ a \in \mathcal{S}_l$$
+$$\pi_\theta(\cdot \mid s_{\lt l}, h) = \text{Softmax}(o_{gen}^{(l)}), \ \ q_\phi(s_{\lt l}, a; x) = o_{value}^{(l)}[a], \ \ a \in \mathcal{S}_l$$
 
 其中 $f_{gen}(\cdot)$ 和 $f_{value}(\cdot)$ 是两个输出 head，$o_{gen}^{(l)}$、$o_{value}^{(l)}$ 是它们在 SID 第 $l$ 层的词表级输出。生成策略 $\pi_\theta$ 建模用户相关性和自回归 SID 兼容性；动作价值函数 $q_\phi$ 预测在当前前缀下选择 token $a$ 的请求条件回报。两个 head 共享解码器表示，但在训练中承担不同角色：近端策略优化（PPO）项将终端 eCPM 反馈传递给 $\pi_\theta$，而回报回归训练 $q_\phi$。动作价值在行为策略下的期望为 PPO 提供状态基线，而单个动作价值则作为搜索启发式。
 
 **生成即排序融合（Generation-as-Ranking Fusion）**：推理时，UniVA 将每个下一 token 决策表述为同时按生成相关性和预测商业回报对候选 SID 扩展进行排序。在 SID 第 $l$ 层，两个输出融合为：
 
-$$\ell_{GAR}^{(l)}[a] = o_{gen}^{(l)}[a] + \alpha_l \cdot q_\phi(s_{<l}, a; x), \ \ a \in \mathcal{S}_l$$
+$$\ell_{GAR}^{(l)}[a] = o_{gen}^{(l)}[a] + \alpha_l \cdot q_\phi(s_{\lt l}, a; x), \ \ a \in \mathcal{S}_l$$
 
 （式 16）
 
@@ -198,7 +198,7 @@ $$\ell_{GAR}^{(l)}[a] = o_{gen}^{(l)}[a] + \alpha_l \cdot q_\phi(s_{<l}, a; x), 
 
 **监督生成学习**：对一个监督样本 $(x, s^\star) \in \mathcal{D}_{SL}$，下一 SID 目标为：
 
-$$\mathcal{L}_{SL} = -\sum_{(x, s^\star) \in \mathcal{D}_{SL}} \sum_{l=1}^{L} \log \pi_\theta(s_l^\star \mid x, s_{<l}^\star)$$
+$$\mathcal{L}_{SL} = -\sum_{(x, s^\star) \in \mathcal{D}_{SL}} \sum_{l=1}^{L} \log \pi_\theta(s_l^\star \mid x, s_{\lt l}^\star)$$
 
 （式 17）
 
@@ -214,7 +214,7 @@ $$\mathcal{C}(x) = \mathcal{C}_{beam}(\pi_{old}) \cup \mathcal{C}_{mcts}(\pi_{ol
 
 **eCPM 感知的策略优化**：群组相对策略优化（GRPO）是生成模型奖励对齐中常见的免 critic 方案，但 UniVA 选择 PPO，因为其显式的动作价值学习能提供前缀级估计，可同时被离线 MCTS 和在线生成即排序复用（详见原文附录 B 的进一步讨论）。UniVA 用 PPO 优化生成策略，同时针对由归一化终端奖励得出的 token 级回报目标训练同一个动作价值 head。对每个前缀，状态基线通过对合法下一 token 动作取 $q_{old}$ 在行为策略下的期望得到，避免了单独的价值网络。设 $\hat{A}_l$ 和 $\hat{G}_l$ 分别表示得到的优势和固定回报目标，RL 目标为：
 
-$$\mathcal{L}_{RL} = \mathcal{L}_{PPO} + \lambda_v \mathbb{E}\left[\left(q_\phi(s_{<l}, a_l; x) - \hat{G}_l\right)^2\right]$$
+$$\mathcal{L}_{RL} = \mathcal{L}_{PPO} + \lambda_v \mathbb{E}\left[\left(q_\phi(s_{\lt l}, a_l; x) - \hat{G}_l\right)^2\right]$$
 
 （式 19）
 
@@ -236,15 +236,15 @@ $$\mathcal{L}_{train} = \mathbb{I}_{SL} \mathcal{L}_{SL} + \mathbb{I}_{RL} \math
 
 对于一个到来的请求 $x$：定向过滤器首先移除违反广告主指定用户条件（如性别、年龄、地域）的创意；广告级过滤器随后移除与不可用广告相关的创意（如预算耗尽或暂停投放的广告）；最后，创意级过滤器强制实施频次控制、重复曝光、内容合规等约束。这些过滤器共同产生请求合格库存 $\mathcal{I}(x) \subseteq \Omega'$。
 
-论文将每个叶子分桶更新为 $\mathcal{A}_x(y) = \mathcal{A}(y) \cap \mathcal{I}(x)$，并仅在 $\mathcal{A}_x(y) = \emptyset$ 时移除该叶子；没有剩余子节点的内部节点会被递归剪除。得到的子树构成请求特定的 trie $\mathcal{T}_x$，它精确保留了至少能解析为一条可投放创意的 CSID 路径。给定 SID 前缀 $s_{<l}$，合法的下一 token 集合为：
+论文将每个叶子分桶更新为 $\mathcal{A}_x(y) = \mathcal{A}(y) \cap \mathcal{I}(x)$，并仅在 $\mathcal{A}_x(y) = \emptyset$ 时移除该叶子；没有剩余子节点的内部节点会被递归剪除。得到的子树构成请求特定的 trie $\mathcal{T}_x$，它精确保留了至少能解析为一条可投放创意的 CSID 路径。给定 SID 前缀 $s_{\lt l}$，合法的下一 token 集合为：
 
-$$\mathcal{V}(s_{<l}; \mathcal{T}_x) = \{a \in \mathcal{S}_l \mid (s_{<l}, a) \in \mathcal{P}(\mathcal{T}_x)\}$$
+$$\mathcal{V}(s_{\lt l}; \mathcal{T}_x) = \{a \in \mathcal{S}_l \mid (s_{\lt l}, a) \in \mathcal{P}(\mathcal{T}_x)\}$$
 
 （式 21）
 
 其中 $\mathcal{P}(\mathcal{T}_x)$ 表示个性化 trie 中的合法前缀集合。该 trie 定义了一个硬可行性掩码：
 
-$$m_x(a \mid s_{<l}) = \begin{cases} 0, & a \in \mathcal{V}(s_{<l}; \mathcal{T}_x) \\ -\infty, & \text{否则} \end{cases}$$
+$$m_x(a \mid s_{\lt l}) = \begin{cases} 0, & a \in \mathcal{V}(s_{\lt l}; \mathcal{T}_x) \\ -\infty, & \text{否则} \end{cases}$$
 
 （式 22）
 
@@ -252,13 +252,13 @@ $$m_x(a \mid s_{<l}) = \begin{cases} 0, & a \in \mathcal{V}(s_{<l}; \mathcal{T}_
 
 **价值引导的个性化 Beam Search**：在解码步骤 $l$，UniVA 根据当前请求和 SID 前缀计算生成即排序 logits $\ell_{GAR}^{(l)}$。可行性掩码随后定义服务分布：
 
-$$\log \tilde{\pi}_x^{(l)}(a \mid s_{<l}, h) = \log\text{Softmax}\left(\ell_{GAR}^{(l)} + m_x(\cdot \mid s_{<l})\right)[a]$$
+$$\log \tilde{\pi}_x^{(l)}(a \mid s_{\lt l}, h) = \log\text{Softmax}\left(\ell_{GAR}^{(l)} + m_x(\cdot \mid s_{\lt l})\right)[a]$$
 
 （式 23）
 
 在每次 top-$B$ 扩展之前，无效动作获得零概率，合法前缀按累积对数概率排序：
 
-$$\text{Score}_x(s_{\le l}) = \sum_{t=1}^{l} \log \tilde{\pi}_x^{(t)}(s_t \mid s_{<t}, h), \ \ s_{\le l} \in \mathcal{P}(\mathcal{T}_x)$$
+$$\text{Score}_x(s_{\le l}) = \sum_{t=1}^{l} \log \tilde{\pi}_x^{(t)}(s_t \mid s_{\lt t}, h), \ \ s_{\le l} \in \mathcal{P}(\mathcal{T}_x)$$
 
 （式 24）
 
